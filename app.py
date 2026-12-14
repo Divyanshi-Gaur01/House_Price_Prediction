@@ -1,13 +1,68 @@
 import streamlit as st
-import joblib
 import pandas as pd
 
-# Load trained model
-model = joblib.load("house_price_model.pkl")
+from sklearn.model_selection import train_test_split
+from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder
+from sklearn.ensemble import RandomForestRegressor
 
+# Load dataset
+df = pd.read_csv("Property.csv")
+
+# Features and target
+X = df.drop('TARGET(PRICE_IN_LACS)', axis=1)
+y = df['TARGET(PRICE_IN_LACS)']
+
+# Feature lists
+categorical_features = [
+    'POSTED_BY',
+    'BHK_OR_RK',
+    'ADDRESS'
+]
+
+numerical_features = [
+    'UNDER_CONSTRUCTION',
+    'RERA',
+    'BHK_NO.',
+    'SQUARE_FT',
+    'READY_TO_MOVE',
+    'RESALE',
+    'LONGITUDE',
+    'LATITUDE'
+]
+
+# Preprocessing
+preprocessor = ColumnTransformer(
+    transformers=[
+        (
+            'cat',
+            OneHotEncoder(handle_unknown='ignore'),
+            categorical_features
+        ),
+        (
+            'num',
+            'passthrough',
+            numerical_features
+        )
+    ]
+)
+
+# Model
+model = Pipeline([
+    ('preprocessor', preprocessor),
+    ('model', RandomForestRegressor(
+        n_estimators=20,
+        max_depth=10,
+        random_state=42
+    ))
+])
+
+# Train model
+model.fit(X, y)
+
+# Streamlit UI
 st.title("🏠 House Price Prediction System")
-
-st.write("Enter property details below:")
 
 posted_by = st.selectbox(
     "Posted By",
@@ -53,7 +108,7 @@ resale = st.selectbox(
 
 address = st.text_input(
     "Address",
-    value="Bangalore"
+    "Bangalore"
 )
 
 longitude = st.number_input(
@@ -84,7 +139,5 @@ if st.button("Predict Price"):
 
     prediction = model.predict(input_df)
 
-    st.success(
-        f"Predicted House Price: ₹ {prediction[0]:.2f} Lakhs"
-    )
-
+    st.success(f"Predicted House Price: ₹ {prediction[0]:.2f} Lakhs")
+    
